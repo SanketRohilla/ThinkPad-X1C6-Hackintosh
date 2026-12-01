@@ -34,11 +34,15 @@ plist_mount_point() {
 
 find_efi_mount() {
     local scope="$1"
+    local mode="$2"
     local dev was_mnt mnt
     for dev in $(diskutil list "$scope" | awk '/EFI/ {print "/dev/" $NF}'); do
-        was_mnt=1
         mnt="$(plist_mount_point "$dev")"
-        if [ -z "$mnt" ]; then
+        if [ "$mode" = "mounted" ]; then
+            [ -n "$mnt" ] || continue
+            was_mnt=1
+        else
+            [ -z "$mnt" ] || continue
             was_mnt=0
             diskutil mount "$dev" >/dev/null 2>&1 || continue
             mnt="$(plist_mount_point "$dev")"
@@ -67,9 +71,8 @@ echo "=========================================================="
 echo ""
 echo "[1/3] Checking YogaSMC.kext..."
 YOGA_LOADED=0
-if kmutil showloaded --list-only 2>/dev/null | grep -qi "YogaSMC" || \
-   kextstat 2>/dev/null | grep -qi "YogaSMC" || \
-   ioreg -l 2>/dev/null | grep -q "YogaSMC"; then
+if kextstat 2>/dev/null | grep -i "YogaSMC" >/dev/null || \
+   kmutil showloaded --list-only 2>/dev/null | grep -i "YogaSMC" >/dev/null; then
     YOGA_LOADED=1
     echo "[OK] YogaSMC.kext is already loaded in macOS."
 else
@@ -77,8 +80,10 @@ else
 fi
 
 EFI_DEV=""
-if ! find_efi_mount "internal"; then
-    find_efi_mount "all" || true
+if ! find_efi_mount "internal" "mounted"; then
+    if ! find_efi_mount "internal" "unmounted"; then
+        find_efi_mount "all" "mounted" || find_efi_mount "all" "unmounted" || true
+    fi
 fi
 
 NEED_REBOOT=0
