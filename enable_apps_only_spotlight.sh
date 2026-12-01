@@ -26,44 +26,23 @@ done
 
 if [ -f "$VOL_CFG" ]; then
     echo "[*] Restricting Spotlight to /Applications and /System/Applications (excluding user/system data)..."
-    python3 - "$VOL_CFG" <<'PY'
-import plistlib
-import sys
-from pathlib import Path
+    /usr/libexec/PlistBuddy -c "Print :Exclusions" "$VOL_CFG" >/dev/null 2>&1 || \
+        /usr/libexec/PlistBuddy -c "Add :Exclusions array" "$VOL_CFG"
 
-cfg_path = Path(sys.argv[1])
-with cfg_path.open("rb") as f:
-    data = plistlib.load(f)
-
-exclusions = list(data.get("Exclusions", []))
-targets = [
-    "/Users",
-    "/Library",
-    "/private",
-    "/usr",
-    "/opt",
-    "/cores",
-    "/System/Volumes/Data/Users",
-    "/System/Volumes/Data/Library",
-    "/System/Volumes/Data/private",
-    "/System/Volumes/Data/Previous Content",
-    "/System/Volumes/Data/MobileSoftwareUpdate",
-    "/System/Volumes/Data/usr",
-    "/System/Volumes/Data/opt",
-    "/System/Volumes/Data/cores",
-    "/System/Volumes/Data/sw",
-    "/System/Volumes/Data/pkg",
-    "/System/Volumes/Data/Volumes",
-]
-for item in targets:
-    if item not in exclusions:
-        exclusions.append(item)
-
-data["Exclusions"] = exclusions
-with cfg_path.open("wb") as f:
-    plistlib.dump(data, f)
-print(f"[OK] Saved {len(exclusions)} Spotlight exclusions to {cfg_path}")
-PY
+    EXISTING_EXCLUSIONS="$(/usr/libexec/PlistBuddy -c "Print :Exclusions" "$VOL_CFG" 2>/dev/null || true)"
+    for target in \
+        "/Users" "/Library" "/private" "/usr" "/opt" "/cores" \
+        "/System/Volumes/Data/Users" "/System/Volumes/Data/Library" \
+        "/System/Volumes/Data/private" "/System/Volumes/Data/Previous Content" \
+        "/System/Volumes/Data/MobileSoftwareUpdate" "/System/Volumes/Data/usr" \
+        "/System/Volumes/Data/opt" "/System/Volumes/Data/cores" \
+        "/System/Volumes/Data/sw" "/System/Volumes/Data/pkg" \
+        "/System/Volumes/Data/Volumes"; do
+        if ! printf '%s\n' "$EXISTING_EXCLUSIONS" | grep -Fqx "    $target"; then
+            /usr/libexec/PlistBuddy -c "Add :Exclusions: string '$target'" "$VOL_CFG" >/dev/null
+        fi
+    done
+    echo "[OK] Saved Spotlight exclusions to $VOL_CFG"
 else
     echo "[!] Warning: $VOL_CFG not found yet. Re-run after indexing initializes."
 fi

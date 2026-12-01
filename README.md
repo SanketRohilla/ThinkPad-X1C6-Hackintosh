@@ -105,14 +105,27 @@ Reboot and press `Enter` / `F1` to enter ThinkPad BIOS Setup:
 
 ## Post-Install Notes
 
+### Easy Automated Setup (Tahoe — Recommended)
+
+Paste this **one line** into **Terminal** (works from any folder, no `git` or Xcode tools needed):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/SanketRohilla/ThinkPad-X1C6-Hackintosh/main/post_install_tahoe.sh -o /tmp/post_install_tahoe.sh && sudo bash /tmp/post_install_tahoe.sh
+```
+
+This automatically checks/adds `YogaSMC.kext` on your EFI partition (without touching your SMBIOS), installs `YogaSMCNC.app` + `YogaSMCPane.prefPane`, and fixes the blank `Apps.app` launcher. Reboot once afterward if prompted.
+
+### Manual Steps (if needed)
+
 1. **Sync `EFI-Tahoe` to ESP & Load `YogaSMC.kext`:**
-   After generating your own `MacBookPro16,3` SMBIOS in `EFI-Tahoe/OC/config.plist` (`Utilities/macserial`):
+   From inside the downloaded `ThinkPad-X1C6-Hackintosh` folder, after generating your own `MacBookPro16,3` SMBIOS in `EFI-Tahoe/OC/config.plist` (`Utilities/macserial`):
    ```bash
    sudo bash sync_efi_and_enable_yogasmc.sh
    ```
    Reboot, press **Spacebar** at the OpenCore picker, and run **Reset NVRAM** once so clean `boot-args` and SMBIOS apply.
 
 2. **Fix Blank `Apps.app` Launcher on Tahoe:**
+   From inside the downloaded `ThinkPad-X1C6-Hackintosh` folder:
    ```bash
    sudo bash enable_apps_only_spotlight.sh
    ```
